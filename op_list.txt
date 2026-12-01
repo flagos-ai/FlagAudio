@@ -28,3 +28,4 @@ spectrogram
 contrast
 psd
 rtf_evd
+rtf_power
