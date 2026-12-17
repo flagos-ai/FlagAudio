@@ -37,7 +37,8 @@ class SchedulerTests(unittest.TestCase):
             commands.append(command)
             environments.append(kwargs["env"])
             output = Path(command[command.index("--output") + 1])
-            if "tests/" in command:
+            target = str(command[3])
+            if target.endswith("tests"):
                 output.write_text(json.dumps({"test_gain": {"result": "passed"}}), encoding="utf-8")
             else:
                 output.write_text(json.dumps({"gain": {"details": [{
@@ -58,9 +59,20 @@ class SchedulerTests(unittest.TestCase):
             self.assertEqual(result["accuracy"]["counts"]["passed"], 1)
             self.assertEqual(result["performance"]["measurements"][0]["speedup"], 2.0)
             self.assertEqual(len(commands), 2)
-            self.assertIn("tests/", commands[0])
-            self.assertIn("benchmark/", commands[1])
+            self.assertTrue(str(commands[0][3]).endswith("tests"))
+            self.assertTrue(str(commands[1][3]).endswith("benchmark"))
+            self.assertIn("--continue-on-collection-errors", commands[0])
+            self.assertIn("-vs", commands[0])
             self.assertNotIn("--ref", commands[0])
+
+            for phase in ("accuracy", "performance"):
+                stderr_log = output / "gain" / f"{phase}_stderr.log"
+                stdout_log = output / "gain" / f"{phase}_stdout.log"
+                self.assertTrue(stderr_log.exists(), f"missing {stderr_log}")
+                content = stderr_log.read_text(encoding="utf-8")
+                self.assertTrue(content.startswith("[CMD] "))
+                self.assertIn("[CWD] ", content)
+                self.assertTrue(stdout_log.exists(), f"missing {stdout_log}")
 
             psum_text.main([str(summary)])
             psum_html.main([str(summary)])

@@ -112,7 +112,6 @@ def convolve_kernel(
     tl.store(
         out_ptr + pid_b * out_len + o,
         result.to(out_ptr.dtype.element_ty),
-        result.to(out_ptr.dtype.element_ty),
         mask=omask,
     )
 
