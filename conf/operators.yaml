@@ -84,6 +84,12 @@ ops:
     labels: [torchaudio, audio]
     kind: [Audio]
     stages: [{alpha: '0.1.0'}]
+  - id: rtf_power
+    description: Estimate a relative transfer function using the power method.
+    for: [torchaudio.functional.rtf_power]
+    labels: [torchaudio, audio]
+    kind: [Audio]
+    stages: [{alpha: '0.1.0'}]
   - id: spectral_centroid
     description: Compute spectral centroids of a waveform.
     for: [torchaudio.functional.spectral_centroid]
@@ -93,6 +99,12 @@ ops:
   - id: spectrogram
     description: Compute a waveform spectrogram.
     for: [torchaudio.functional.spectrogram]
+    labels: [torchaudio, audio]
+    kind: [Audio]
+    stages: [{alpha: '0.1.0'}]
+  - id: vad
+    description: Trim leading silence using voice activity detection.
+    for: [torchaudio.functional.vad]
     labels: [torchaudio, audio]
     kind: [Audio]
     stages: [{alpha: '0.1.0'}]
