@@ -74,6 +74,13 @@ def pytest_addoption(parser):
         help="run tests on normal or quick mode",
     )
     parser.addoption(
+        "--quick",
+        action="store_true",
+        default=False,
+        help="Enable quick accuracy tests for OpTest compatibility",
+    )
+
+    parser.addoption(
         "--record",
         action="store",
         default="none",
@@ -110,7 +117,10 @@ def pytest_configure(config):
     TO_CPU = config.getoption("--ref") == "cpu"
 
     global QUICK_MODE
-    QUICK_MODE = config.getoption("--mode") == "quick"
+    QUICK_MODE = (
+        config.getoption("--quick")
+        or config.getoption("--mode") == "quick"
+    )
 
     global RECORD_LOG
     RECORD_LOG = config.getoption("--record") == "log"

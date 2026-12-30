@@ -121,12 +121,15 @@ def performance_result(path, code, name):
 
 def run_phase(root, name, phase, gpu, op_dir, args):
     report = op_dir / ("accuracy_result.json" if phase == "accuracy" else "performance_result.json")
-    log = op_dir / ("accuracy.log" if phase == "accuracy" else "performance.log")
+    stdout_log = op_dir / f"{phase}_stdout.log"
+    stderr_log = op_dir / f"{phase}_stderr.log"
     # pytest's existing hooks merge with an existing report, so discard only this
     # phase's stale report before a rerun.
     report.unlink(missing_ok=True)
-    command = [sys.executable, "-m", "pytest", "tests/" if phase == "accuracy" else "benchmark/",
-               "-m", name, "-q", "--record", "json", "--output", str(report)]
+    command = [sys.executable, "-m", "pytest",
+               (root / "tests") if phase == "accuracy" else (root / "benchmark"),
+               "-m", name, "--continue-on-collection-errors", "-vs",
+               "--record", "json", "--output", str(report)]
     reference = args.accuracy_reference
     if reference == "auto":
         reference = "cpu" if os.environ.get("BLAS_VENDOR") == "iluvatar" else "device"
@@ -142,12 +145,16 @@ def run_phase(root, name, phase, gpu, op_dir, args):
             command.extend(["--iter", str(args.iterations)])
     env = os.environ.copy()
     env[args.device_env] = gpu
-    with log.open("w", encoding="utf-8") as stream:
-        code = subprocess.run(command, cwd=root, env=env, stdout=stream,
-                              stderr=subprocess.STDOUT, check=False).returncode
+    with stderr_log.open("w", encoding="utf-8") as err_stream, \
+            stdout_log.open("w", encoding="utf-8") as out_stream:
+        print(f"[CMD] {' '.join(str(part) for part in command)}", file=err_stream)
+        print(f"[CWD] {root}", file=err_stream)
+        code = subprocess.run(command, cwd=root, env=env, stdout=out_stream,
+                              stderr=err_stream, check=False).returncode
     result = (accuracy_result(report, code) if phase == "accuracy"
               else performance_result(report, code, name))
-    result["log_file"] = str(log)
+    result["log_file"] = str(stdout_log)
+    result["stderr_log_file"] = str(stderr_log)
     return result
 
 

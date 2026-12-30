@@ -48,9 +48,16 @@ def update_result(op, data):
     if not Config.record_json:
         return
 
-    TEST_RESULTS.setdefault(op, {})
-    TEST_RESULTS[op].setdefault("details", [])
-    TEST_RESULTS[op]["details"].append(data)
+    details = TEST_RESULTS.setdefault(op, {}).setdefault("details", [])
+
+    # OpTest aggregates benchmark results by dtype.
+    # Merge parameterized cases to preserve all measurements.
+    for entry in details:
+        if entry["dtype"] == data["dtype"]:
+            entry["result"].extend(data["result"])
+            return
+
+    details.append(data)
 
 
 def emit_record_logger(message: str) -> None:
@@ -340,25 +347,21 @@ def pytest_runtest_logreport(report):
     if not Config.record_json:
         return
 
-    op = report.opid
-    TEST_RESULTS.setdefault(op, {})
+    if report.when != "call" and report.outcome == "passed":
+        return
 
-    if report.when == "setup":
-        if report.outcome == "skipped":
-            reason = get_reason(report)
-            TEST_RESULTS[op]["result"] = "skipped"
-            TEST_RESULTS[op]["reason"] = reason
-            TEST_RESULTS[op]["test_case"] = report.nodeid
+    entry = TEST_RESULTS.setdefault(report.opid, {})
 
-    elif report.when == "call":
-        TEST_RESULTS[op]["result"] = report.outcome
-        TEST_RESULTS[op]["test_case"] = report.nodeid
+    # Preserve failures across parameterized benchmark cases.
+    priority = {"skipped": 1, "passed": 2, "failed": 3}
+    outcome = report.outcome
 
-        if report.outcome in ["skipped", "failed"]:
-            reason = get_reason(report)
-            TEST_RESULTS[op]["reason"] = reason
-        else:
-            TEST_RESULTS[op]["reason"] = None
+    if priority.get(outcome, 0) <= priority.get(entry.get("result"), 0):
+        return
+
+    entry["result"] = outcome
+    entry["test_case"] = report.nodeid
+    entry["reason"] = None if outcome == "passed" else get_reason(report)
 
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):

@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import numpy as np
 import pytest
 import torch
 import flag_audio
@@ -198,7 +199,7 @@ def test_accuracy_add_noise(shape, dtype, length_ratio):
     ref_length_tensor = to_reference(length, False) if length_ratio is not None else None
 
     ref_out = torchaudio.functional.add_noise(ref_inp1_tensor, ref_noise_tensor, ref_snr_tensor, lengths=ref_length_tensor)
-    res_out = flag_audio.ops.add_noise(ref_inp1_tensor, ref_noise_tensor, ref_snr_tensor, lengths=ref_length_tensor)
+    res_out = flag_audio.ops.add_noise(input_tensor, noise, snr, lengths=length)
 
     # half 精度下 scale 的舍入路径与 torchaudio 不同（我们全程 fp32），
     # 差异实测仅 1~3 ULP，按 dtype 放宽绝对容差
@@ -255,7 +256,7 @@ def test_accuracy_convolve(x_shape, y_shape, mode, dtype):
     ref_y = to_reference(y, False)
 
     ref_out = torchaudio.functional.convolve(ref_x, ref_y, mode)
-    res_out = flag_audio.ops.convolve(ref_x, ref_y, mode)
+    res_out = flag_audio.ops.convolve(x, y, mode)
 
     # 累加顺序与 cuDNN 不同（我们全程 fp32 顺序累加），按 dtype 放宽绝对容差
     atol = {
@@ -315,7 +316,7 @@ def test_accuracy_convolve_noncontiguous(mode):
     for x in (x_slice, x_transposed):
         assert not x.is_contiguous()
         ref_out = torchaudio.functional.convolve(to_reference(x, False), to_reference(y, False), mode)
-        res_out = flag_audio.ops.convolve(to_reference(x, False), to_reference(y, False), mode)
+        res_out = flag_audio.ops.convolve(x, y, mode)
         gems_assert_close(res_out, ref_out, torch.float32, atol=1e-4)
 
     # 非连续的核
@@ -360,8 +361,8 @@ def test_accuracy_convolve_large_magnitude():
     y = torch.randn(1, 400, dtype=torch.float32, device=flag_audio.device) * scale
     golden = torch.from_numpy(
         np.convolve(
-            x.double().cpu().numpy()[0],
-            y.double().cpu().numpy()[0],
+            x.cpu().double().numpy()[0],
+            y.cpu().double().numpy()[0],
             mode="full",
         )
     )

@@ -407,3 +407,19 @@ rtf_evd:
     - [4, 257, 32, 32]
     - [1, 257, 64, 64]    # 大通道分块求解路径
   shape_desc: "B, freq, channel, channel"
+
+rtf_power:
+  shapes:
+    - [1, 257, 2, 2]
+    - [2, 257, 4, 4]
+    - [4, 257, 8, 8]
+    - [2, 513, 16, 16]
+  shape_desc: "B, freq, channel, channel"
+
+vad:
+  shapes:
+    - [16000]
+    - [2, 16000]
+    - [48000]
+    - [2, 48000]
+  shape_desc: "(channel), time"
