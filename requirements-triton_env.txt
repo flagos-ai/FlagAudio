@@ -11,7 +11,7 @@
 
 # --- GPU 版 PyTorch（CUDA 13，RTX 3090 验证通过）---
 --extra-index-url https://download.pytorch.org/whl/cu130
-torch==2.11.0+cu130
+torch==2.14.1+cu130
 torchaudio==2.11.0+cu130
 
 # --- Triton ---
