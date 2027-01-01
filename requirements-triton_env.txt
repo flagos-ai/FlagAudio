@@ -16,7 +16,7 @@ torchaudio==2.11.0+cu130
 
 # --- Triton ---
 # 必须 3.8.0：torch 默认 pin 的 3.6.0 需要 GLIBC_2.29，本机 RHEL 8.5 为 glibc 2.28
-triton==3.8.0
+triton==3.9.0
 
 # --- FlagGems ---
 # 5.3.6 仅在官方 PyPI 提供（USTC 镜像只同步到 5.0.2），故追加官方源
