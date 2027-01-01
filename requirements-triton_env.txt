@@ -12,7 +12,7 @@
 # --- GPU 版 PyTorch（CUDA 13，RTX 3090 验证通过）---
 --extra-index-url https://download.pytorch.org/whl/cu130
 torch==2.11.0+cu130
-torchaudio==2.11.0+cu130
+torchaudio==2.11.1
 
 # --- Triton ---
 # 必须 3.8.0：torch 默认 pin 的 3.6.0 需要 GLIBC_2.29，本机 RHEL 8.5 为 glibc 2.28
